@@ -1,29 +1,19 @@
-import uuid, time, json
+import uuid, json
 from qdrant_client import QdrantClient, models
-from sentence_transformers import SentenceTransformer
-from fastembed import SparseTextEmbedding
 from utils.logging_config import get_logger
 from pathlib import Path
 from typing import List, Dict
 from config.settings import Settings
-from embeddings.services import EmbeddingService
+from embeddings.services import EmbeddingService, SparseService
 
 
 logger = get_logger(__name__)
-settings = Settings()
-client = settings.vectorstore.client
-Collection = settings.vectorstore.collection_name
-EMBEDDING_MODEL_NAME = settings.embeddings.model_name
-SPARSE_MODEL_NAME = settings.sparse.model_name
 CHUNKED_DATA_DIR = Path("data\chunked")
-BATCH_SIZE = settings.embeddings.batch_size
-embeddings = EmbeddingService()
-
 # Collection Creation
 
 def setup_qdrant_collection(
-    collection_name: str = Collection, 
-    client: QdrantClient = client, 
+    collection_name: str, 
+    client: QdrantClient, 
     reset: bool = False
 ) -> bool:
     """
@@ -67,25 +57,6 @@ def setup_qdrant_collection(
     )
 
     return created
-
-def load_sparse_model(model_name: str = SPARSE_MODEL_NAME) -> SparseTextEmbedding:
-    """
-    Load the sparse embedding model (BM25).
-    
-    Returns:
-        Loaded SparseTextEmbedding model object
-    """
-    start = time.time()
-    logger.info("Loading sparse embedding model: Qdrant/bm25")
-    try:
-        sparse_model = SparseTextEmbedding(model_name)
-        elapsed = round(time.time() - start, 2)
-        logger.info(f"  Sparse model loaded successfully in {elapsed}s")
-        return sparse_model
-    
-    except Exception as e:
-        logger.error(f"Failed to load sparse embedding model: {e}")
-        raise
 
 # CHUNK LOADER
 def load_all_chunks(chunked_dir: Path = CHUNKED_DATA_DIR) -> List[Dict]:
@@ -142,12 +113,19 @@ def load_all_chunks(chunked_dir: Path = CHUNKED_DATA_DIR) -> List[Dict]:
     logger.info(f"  Total chunks loaded: {len(all_chunks):,}")
     return all_chunks
 
-def ingest(chunks, batch_size=BATCH_SIZE, sparse_model=None, client=client):
+def ingest(
+        chunks,
+        embeddings,
+        sparse_ml,
+        client: QdrantClient,
+        Collection: str,
+        batch_size: int,
+):
     for i in range(0, len(chunks), batch_size):
         batch = chunks[i:i + batch_size]
         texts = [c["text"] for c in batch]
-        dense = embeddings.embed_documents()
-        sparse = list(sparse_model.embed(texts))
+        dense = embeddings.embed_documents(texts)
+        sparse = sparse_ml.sparse_embed_doc(texts)
 
         points = [
             models.PointStruct(
@@ -188,6 +166,12 @@ def run_injestion(reset: bool= False) -> None:
                        want to rebuild the vector store from scratch.
                        Default False for safe incremental ingestion.
     """
+    settings = Settings()
+    client = settings.vectorstore.client
+    Collection = settings.vectorstore.collection_name
+    BATCH_SIZE = settings.embeddings.batch_size
+    embeddings = EmbeddingService()
+    sparse_ml = SparseService()
 
     logger.info("="*60)
     logger.info("9jalawya - Ingestion Stage")
@@ -197,10 +181,15 @@ def run_injestion(reset: bool= False) -> None:
        logger.warning("RESET MODE: Existing collection will be deleted and rebuilt.")
 
     setup_qdrant_collection(collection_name=Collection, client=client, reset=reset)
-    embedding = load_embedding_model()
-    sparse = load_sparse_model()
     chunks = load_all_chunks()
-    ingest(chunks, batch_size=BATCH_SIZE, dense_model=embedding, sparse_model=sparse, client=client)
+    ingest(
+        chunks,
+        embeddings,
+        sparse_ml,
+        client,
+        Collection,
+        BATCH_SIZE
+        )
     logger.info("Ingestion complete. Total chunks ingested: {:,}".format(len(chunks)))
 
 
