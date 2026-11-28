@@ -1,4 +1,4 @@
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, CrossEncoder
 from utils.logging_config import get_logger
 from functools import lru_cache
 from fastembed import SparseTextEmbedding
@@ -8,6 +8,8 @@ import time
 logger = get_logger(__name__)
 
 settings = Settings()
+
+# ---------------- Embeddings --------------------
 
 @lru_cache(maxsize=1)
 def get_embedding_model(
@@ -36,7 +38,7 @@ def get_embedding_model(
         raise
 
 @lru_cache(maxsize=1)
-def load_sparse_model(model_name: str = settings.embeddings.model_name) -> SparseTextEmbedding:
+def get_sparse_model(model_name: str = settings.sparse.model_name) -> SparseTextEmbedding:
     """
     Load the sparse embedding model (BM25).
     
@@ -53,6 +55,30 @@ def load_sparse_model(model_name: str = settings.embeddings.model_name) -> Spars
     
     except Exception as e:
         logger.error(f"Failed to load sparse embedding model: {e}")
+        raise
+
+# ------------------------------ Reranker --------------------
+
+@lru_cache(maxsize=1)
+def get_reranker_model(
+        model_name: str = settings.reranker.model_name
+        ) -> CrossEncoder:
+    """
+    Load the reranker model.
+    
+    Returns:
+        Loaded CrossEncoder model object
+    """
+    start = time.time()
+    logger.info(f"Loading reranker model: {model_name}")
+    try:
+        reranker_model = CrossEncoder(model_name)
+        elapsed = round(time.time() - start, 2)
+        logger.info(f"  Reranker model loaded successfully in {elapsed}s")
+        return reranker_model
+    
+    except Exception as e:
+        logger.error(f"Failed to load reranker model '{model_name}': {e}")
         raise
 
     
