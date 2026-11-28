@@ -57,3 +57,14 @@ class SparseService:
             logger.exception(f"Failed to sparse embed document due to {e}")
             raise
         return embeddings
+    
+    def embed_query(self, query: str) -> list[float]:
+        if not query or not query.strip():
+            raise ValueError("query must be a non-empty string")
+        try:
+            logger.info('Sparse embedding query...')
+            sp = next(self.model.query_embed(query))
+        except Exception as e:
+            logger.exception(f"Failed to sparse embed query due to {e}")
+            raise
+        return sp
