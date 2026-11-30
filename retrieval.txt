@@ -1,0 +1,5 @@
+Validate the following during retriever initialization 
+- Does the client connection and vector collection exist?
+- If collection and client connection exist does it contain vector embeddings or it's empty
+- does the collecction contain vectores the retriever can query
+- ensure the loaded embedding model has same weights as the one used during ingestion 

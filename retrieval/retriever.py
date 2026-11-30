@@ -3,7 +3,7 @@ import time
 from utils.logging_config import get_logger
 from embeddings.services import EmbeddingService, SparseService
 from qdrant_client import QdrantClient, models
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from config.settings import Settings
 
 logger = get_logger(__name__)
@@ -25,28 +25,12 @@ class RetrievalResult:
     """
 
     text: str
-    source: str
-
-    score: float
+    similarity_score: float
     doc_key: str
-
-    heading: str
-
-    similarity: float
-
-    chunk_type: str
-
-    chunk_index: int
-
-    document_category: str
-
-    document_year: int
-
-    authority: str
-
-    is_continuation: bool = False
-
-    chunk_id: str = ""
+    chunk_id: str 
+    section: int | None
+    section_title: str | None
+    corpus_version: str | None = None
 
     def to_context_string(self) -> str:
         """
@@ -63,9 +47,9 @@ class RetrievalResult:
         """
 
         return (
-            f"[SOURCE: {self.source}]\n"
-            f"[SECTION: {self.heading}]\n"
-            f"[RELEVANCE: {self.similarity:.2f}]\n"
+            f"[SOURCE: {self.doc_key}]\n"
+            f"[SECTION: {self.section_title}]\n"
+            f"[RELEVANCE: {self.similarity_score:.2f}]\n"
             f"{self.text}"
         )
 
@@ -78,7 +62,7 @@ class RetrievalResult:
             Returns:
                 Short citation string
             """
-            return f"{self.heading} of the {self.source}"
+            return f"{self.section_title} of the {self.doc_key}"
     
     def to_dict(self) -> dict:
         """
@@ -92,17 +76,13 @@ class RetrievalResult:
         """
         return {
             "text": self.text,
-            "source": self.source,
+            "source": self.doc_key,
             "doc_key": self.doc_key,
-            "heading": self.heading,
-            "similarity": self.similarity,
-            "chunk_type": self.chunk_type,
-            "chunk_index": self.chunk_index,
-            "document_category": self.document_category,
-            "document_year": self.document_year,
-            "authority": self.authority,
-            "is_continuation": self.is_continuation,
+            "heading": self.section_title,
+            "similarity": self.similarity_score,
+            "corpus_version": self.corpus_version,
             "chunk_id": self.chunk_id,
+            "section": self.section,
         }
 
 class Retriever:
@@ -175,32 +155,12 @@ class Retriever:
             "Retriever ready: collection='%s', points=%d", self.collection_name, n_points
         )
 
-    import time
-from dataclasses import dataclass, field
-
-from qdrant_client import models
-
-
-@dataclass
-class RetrievedChunk:
-    id: str
-    score: float                    # fused (RRF) score: for ranking only, not thresholding
-    doc_key: str
-    section: int | None
-    section_title: str | None
-    text: str
-    payload: dict = field(default_factory=dict)
-
-
-class Retriever:
-    # __init__ as before ...
-
     def retrieve(
         self,
         query: str,
         doc_keys: list[str] | None = None,
         k: int = 20,
-    ) -> list[RetrievedChunk]:
+    ) -> list[RetrievalResult]:
         if not query or not query.strip():
             logger.warning("Empty query received; returning no results.")
             return []
@@ -242,14 +202,14 @@ class Retriever:
             raise
 
         chunks = [
-            RetrievedChunk(
-                id=str(p.id),
-                score=p.score,
-                doc_key=p.payload.get("doc_key"),
+            RetrievalResult(
+                text=p.payload.get("text", ""),
+                similarity_score=p.score,
+                doc_key=p.payload.get("doc_key", ""),
                 section=p.payload.get("section"),
                 section_title=p.payload.get("section_title"),
-                text=p.payload.get("text", ""),
-                payload=p.payload,
+                corpus_version=p.payload.get("corpus_version", ""),
+                chunk_id=str(p.id)
             )
             for p in res.points
         ]
@@ -258,9 +218,9 @@ class Retriever:
             "Retrieved %d chunks in %.3fs (top fused score: %s)",
             len(chunks),
             time.perf_counter() - start,
-            f"{chunks[0].score:.4f}" if chunks else "n/a",
+            f"{chunks[0].similarity_score:.4f}" if chunks else "n/a",
         )
-        return chunks
+        return chunks, query
 
 
         
