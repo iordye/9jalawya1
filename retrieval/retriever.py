@@ -31,6 +31,7 @@ class RetrievalResult:
     section: int | None
     section_title: str | None
     corpus_version: str | None = None
+    payload: dict = field(default_factory=dict) # Store the original payload for reranking
 
     def to_context_string(self) -> str:
         """
@@ -83,6 +84,7 @@ class RetrievalResult:
             "corpus_version": self.corpus_version,
             "chunk_id": self.chunk_id,
             "section": self.section,
+            "payload": self.payload,
         }
 
 class Retriever:
@@ -209,7 +211,8 @@ class Retriever:
                 section=p.payload.get("section"),
                 section_title=p.payload.get("section_title"),
                 corpus_version=p.payload.get("corpus_version", ""),
-                chunk_id=str(p.id)
+                chunk_id=str(p.id),
+                payload=p.payload,  # Store the original payload for reranking
             )
             for p in res.points
         ]

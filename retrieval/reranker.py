@@ -13,11 +13,12 @@ class MiniLMranker:
     def __init__(self):
         self.model = get_reranker_model()
 
-    def create_pairs(self, retrieved_docs: tuple) -> tuple[list]:
+    def create_pairs(self, retrieved_docs: list, query: str) -> tuple[list]:
         """
         Create pairs of (query, document) for reranking.
         Args:
             retrieved_docs: List of retrieved documents
+            query: user prompt
         
         Returns:
             List of tuples containing (query, document)
@@ -26,9 +27,8 @@ class MiniLMranker:
             raise ValueError("retrieved_docs must contain at least two elements: results and query")
         try:
             logger.info("Creating pairs for reranking...")
-            results = retrieved_docs[0]
-            query = retrieved_docs[1]
-            pairs = [(query, doc["text"]) for doc in results]
+            results = retrieved_docs
+            pairs = [(query, doc.text) for doc in results]
             
             payloads = []
             for i, j in enumerate(results):
