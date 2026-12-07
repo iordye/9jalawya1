@@ -2,12 +2,12 @@ from sentence_transformers import SentenceTransformer, CrossEncoder
 from src.utils.logging_config import get_logger
 from functools import lru_cache
 from fastembed import SparseTextEmbedding
-from src.config.settings import Settings
+from src.config.settings import get_settings
 import time 
 
 logger = get_logger(__name__)
 
-settings = Settings()
+settings = get_settings()
 
 # ---------------- Embeddings --------------------
 
