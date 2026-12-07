@@ -1,4 +1,4 @@
-from utils.logging_config import setup_logging, get_logger
+from src.utils.logging_config import setup_logging, get_logger
 from pathlib import Path
 import logging
 import pytest
