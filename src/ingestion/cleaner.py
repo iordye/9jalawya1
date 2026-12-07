@@ -3,11 +3,10 @@ import json
 import re
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
-import logging
+from typing import Dict, List, Optional
 import time
 from collections import Counter
-from src.utils.logging_config import get_logger, setup_logging
+from src.utils.logging_config import get_logger
 
 logger = get_logger(__name__)
 

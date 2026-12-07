@@ -3,7 +3,7 @@ from qdrant_client import QdrantClient, models
 from src.utils.logging_config import get_logger
 from pathlib import Path
 from typing import List, Dict
-from src.config.settings import Settings
+from src.config.settings import get_settings
 from src.embeddings.services import EmbeddingService, SparseService
 
 
@@ -166,7 +166,7 @@ def run_injestion(reset: bool= False) -> None:
                        want to rebuild the vector store from scratch.
                        Default False for safe incremental ingestion.
     """
-    settings = Settings()
+    settings = get_settings()
     client = settings.vectorstore.client
     Collection = settings.vectorstore.collection_name
     BATCH_SIZE = settings.embeddings.batch_size

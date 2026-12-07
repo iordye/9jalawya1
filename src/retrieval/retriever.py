@@ -2,12 +2,12 @@
 import time
 from src.utils.logging_config import get_logger
 from src.embeddings.services import EmbeddingService, SparseService
-from qdrant_client import QdrantClient, models
+from qdrant_client import models
 from dataclasses import dataclass, field
-from src.config.settings import Settings
+from src.config.settings import get_settings
 
 logger = get_logger(__name__)
-cfg = Settings()
+cfg = get_settings()
 
 @dataclass
 class RetrievalResult:
