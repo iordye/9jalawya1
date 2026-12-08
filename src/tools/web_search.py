@@ -4,7 +4,9 @@
 import time
 from dataclasses import dataclass
 from typing import List, Optional
+from urllib.parse import urlparse
 from src.utils.logging_config import get_logger
+from src.config.settings import allowed_domains
 
 logger = get_logger(__name__)
 
@@ -113,6 +115,7 @@ class WebSearchTool:
         """
         Initialises the web search tool and verifies the library is available.
         """
+        self.allowed_domains = allowed_domains
         try:
             from ddgs import DDGS
             # DDGS — DuckDuckGo Search class.
@@ -127,13 +130,32 @@ class WebSearchTool:
             logger.warning(
                 "WebSearchTool: duckduckgo-search not installed. "
                 "Web search will be disabled. "
-                "Install with: pip install duckduckgo-search"
+                "Install with: pip install ddgs"
             )
+
+    def _is_allowed(url: str, allowed: list[str]) -> bool:
+        """
+        Checcks if a URL is allowed based on a list of allowed domains.
+        Args:
+            url: The URL to check
+            allowed: List of allowed domains (e.g. ["example.com", "sub.example.com"])
+        """
+        try:
+            parsed = urlparse(url)
+        except ValueError:
+            return False
+        if parsed.scheme != "https":
+            return False
+        host = (parsed.hostname or "").lower()
+        
+        # Exact match or a true subdomain. Never use "d in url" or startswith/contains.
+        return any(host == d or host.endswith("." + d) for d in allowed)
 
     def search(
         self,
         query: str,
         max_results: int = MAX_SEARCH_RESULTS,
+        allowed_domains: Optional[List[str]] = None
     ) -> WebSearchResponse:
         """
         Performs a web search and returns structured results.
@@ -168,6 +190,10 @@ class WebSearchTool:
         start_time = time.time()
 
         try:
+            allowed = allowed_domains if allowed_domains is not None else self.allowed_domains
+            if allowed and len(allowed) <= 8:    
+                # site: hints only for short lists
+                q = f"{query} ({' OR '.join(f'site:{d}' for d in allowed)})"
             results = []
 
             with self._ddgs_class() as ddgs:
@@ -177,8 +203,8 @@ class WebSearchTool:
                 # connection leaks on repeated searches.
 
                 raw_results = list(ddgs.text(
-                    query,
-                    max_results=max_results,
+                    q,
+                    max_results=max_results * 3,
                     # max_results limits how many results DuckDuckGo returns.
                     # We already cap at MAX_SEARCH_RESULTS but pass it here
                     # too so DuckDuckGo doesn't fetch more than needed.
@@ -186,8 +212,19 @@ class WebSearchTool:
                 # ddgs.text() is a generator — list() materialises all results.
                 # It returns dicts with keys: title, href, body
 
+                results, seen = [], set()
+
             for item in raw_results:
                 url = item.get("href", "")
+                if url in seen:
+                    continue
+                if allowed and not self._is_allowed(url, allowed):
+                    logger.debug("Dropped non-allowlisted result: %s", urlparse(url).hostname)
+                    continue
+                seen.add(url)
+                if len(results) == max_results:
+                    break
+
                 title = item.get("title", "")
                 snippet = item.get("body", "")
 
@@ -196,7 +233,7 @@ class WebSearchTool:
                     # Skip results with no content — they won't help the LLM.
 
                 # Extract domain from URL for clean source attribution.
-                source = self._extract_domain(url)
+                source = urlparse(url).hostname
 
                 results.append(WebSearchResult(
                     title=title,
@@ -270,25 +307,6 @@ class WebSearchTool:
 
         query = f"Nigeria legal aid free lawyer {legal_issue} LAC NHRC"
         return self.search(query)
-
-    def _extract_domain(self, url: str) -> str:
-        """
-        Extracts the domain name from a URL for clean source citation.
-
-        e.g. "https://nsip.gov.ng/about-us" → "nsip.gov.ng"
-
-        Args:
-            url: Full URL string
-
-        Returns:
-            Domain string, or empty string if extraction fails
-        """
-        try:
-            # Split on "//" to remove protocol, then take first segment,
-            # then split on "/" to remove path.
-            return url.split("//")[-1].split("/")[0]
-        except Exception:
-            return ""
 
 # MODULE-LEVEL SINGLETON
 _search_tool_instance: Optional[WebSearchTool] = None
