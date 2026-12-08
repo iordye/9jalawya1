@@ -50,3 +50,9 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+allowed_domains = ['placng.org', 'placbillstrack.org', 'nass.gov.ng', 'justice.gov.ng', 
+'lawnigeria.com', 'supremecourt.gov.ng', 'courtofappeal.gov.ng', 
+'fhc.gov.ng', 'nicnadr.gov.ng', 'lagosjudiciary.gov.ng', 'nigerianlawguru.com' 
+'nigerianbar.org.ng', 'nials.edu.ng', 'cac.gov.ng', 'cbn.gov.ng', 'sec.gov.ng'
+'ndpc.gov.ng', 'ncc.gov.ng']
