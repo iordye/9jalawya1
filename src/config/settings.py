@@ -1,7 +1,7 @@
 # config/settings.py
 
 from qdrant_client import QdrantClient
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -26,7 +26,9 @@ class VectorStore(BaseModel):
     """
     Configuration for the vector store.
     """
-
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True
+    )
     client: QdrantClient = QdrantClient(url="http://localhost:6333", prefer_grpc=True, timeout=120) 
     collection_name: str = '9jalawya'
 
