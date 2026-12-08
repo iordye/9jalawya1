@@ -133,6 +133,7 @@ class WebSearchTool:
                 "Install with: pip install ddgs"
             )
 
+    @staticmethod
     def _is_allowed(url: str, allowed: list[str]) -> bool:
         """
         Checcks if a URL is allowed based on a list of allowed domains.
@@ -191,7 +192,8 @@ class WebSearchTool:
 
         try:
             allowed = allowed_domains if allowed_domains is not None else self.allowed_domains
-            if allowed and len(allowed) <= 8:    
+            q = query
+            if allowed and len(allowed) <= 28:    
                 # site: hints only for short lists
                 q = f"{query} ({' OR '.join(f'site:{d}' for d in allowed)})"
             results = []
@@ -288,6 +290,7 @@ class WebSearchTool:
         query = RESOURCE_QUERIES.get(distress_type, RESOURCE_QUERIES["general_support"])
         # .get() with a default ensures we always have a valid query even
         # if an unrecognised distress_type is passed.
+        logger.info(f"Searching for resources for distress type '{distress_type}': {query}")
 
         return self.search(query)
 
@@ -377,5 +380,7 @@ if __name__ == "__main__":
                 print(f"  URL:     {r.url}")
                 print(f"  Snippet: {r.snippet[:100]}...")
                 print()
+            if not response.results:
+                print("  No results matched the allowed domains.")
         else:
             print(f"  Search failed: {response.error_message}")
