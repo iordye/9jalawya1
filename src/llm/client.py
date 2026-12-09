@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ValidationError
 from abc import ABC, abstractmethod
 
-from src.config.settings import get_settings, BLOCKED_CODES, RETRYABLE_CODES, NO_RETRY_CODES, RETRYABLE_STATUS
+from src.config.settings import (
+    get_settings, BLOCKED_CODES, RETRYABLE_CODES, 
+    NO_RETRY_CODES, RETRYABLE_STATUS)
 from src.utils.logging_config import get_logger
 from src.llm.llm_engine import get_genai_client
 
