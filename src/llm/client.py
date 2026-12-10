@@ -8,6 +8,7 @@ from src.config.settings import (
     NO_RETRY_CODES, RETRYABLE_STATUS)
 from src.utils.logging_config import get_logger
 from src.llm.llm_engine import get_genai_client
+from src.llm.greeting_guard import canned_reply
 
 logger = get_logger(__name__)
 
@@ -26,7 +27,7 @@ class LLMClient(ABC):
     """Abstract base class for LLM clients."""
 
     @abstractmethod
-    def generate(self, user: str) -> "LLMResult":
+    def generate(self, system: str, user: str, schema: type[BaseModel] | None = None) -> "LLMResult":
         """Generate a response from the LLM based on user input."""
         pass
 
@@ -66,7 +67,7 @@ class GeminiClient(LLMClient):
         self.max_output_tokens = cfg.max_output_tokens
         self.temperature = cfg.temperature
         self.max_retries = max_retries
-        self.thininking_level = getattr(cfg, "thininking_level", 0)  # Default to 0 if not set
+        self.thinking_level = getattr(cfg, "thinking_level", None)  # Default to 0 if not set
 
     def _create_with_retry(self, kwargs: dict):
         for attempt in range(self.max_retries + 1):
@@ -146,3 +147,15 @@ class GeminiClient(LLMClient):
             return schema.model_validate_json(result.text), result
         except ValidationError as e:
             raise LLMError("Model returned JSON that doesn't match the schema") from e
+
+if __name__ == "__main__":
+    from src.prompts.prompt_loader import build_user_prompt
+    context = "This is some context."
+    question = "What is the answer?"
+    prompt = build_user_prompt(context, question)
+    client = GeminiClient()
+    result = client.generate(
+        system=prompt,
+        user=question
+    )
+    print(result.text)
