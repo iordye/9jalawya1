@@ -10,6 +10,7 @@ from src.utils.logging_config import get_logger
 from src.llm.llm_engine import get_genai_client
 from src.llm.greeting_guard import canned_reply
 
+
 logger = get_logger(__name__)
 
 class LLMError(Exception):
@@ -92,6 +93,17 @@ class GeminiClient(LLMClient):
             
         
     def generate(self, system: str, user: str, schema: type[BaseModel] | None = None) -> LLMResult:
+
+        if schema is None and (reply := canned_reply(user)):
+            logger.info("Greeting detected; returning standby reply without calling the model")
+            return LLMResult(
+                text=reply,
+                input_tokens=0,
+                output_tokens=0,
+                thought_tokens=0,
+                latency_s=0.0,
+                interaction_id=None,
+            )
         gen_config = {
             "max_output_tokens": self.max_output_tokens,
             "temperature": self.temperature,
@@ -151,7 +163,7 @@ class GeminiClient(LLMClient):
 if __name__ == "__main__":
     from src.prompts.prompt_loader import build_user_prompt
     context = "This is some context."
-    question = "What is the answer?"
+    question = "Hi"
     prompt = build_user_prompt(context, question)
     client = GeminiClient()
     result = client.generate(
