@@ -1,0 +1,20 @@
+models:
+  - type: main
+    engine: google_genai
+    model: gemini-2.5-flash-lite
+
+  - type: content_safety
+    engine: nim
+    model: nvidia/nemotron-3.5-content-safety
+    parameters:
+      chat_template_kwargs:
+        enable_thinking: false
+        request_categories: "/categories"
+
+rails:
+  input:
+    flows:
+      - content safety check input $model=content_safety
+  output:
+    flows:
+      - content safety check output $model=content_safety
