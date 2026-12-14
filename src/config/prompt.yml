@@ -3,7 +3,7 @@ prompts:
     messages:
       - type: user
         content: "{{ user_input }}"
-    output_parser: nemotron_content_safety_parse_prompt_safety
+    output_parser: nemotron_reasoning_parse_prompt_safety
     max_tokens: 100
     max_length: 128000
 
@@ -13,6 +13,6 @@ prompts:
         content: "{{ user_input }}" 
       - type: assistant
         content: "{{ bot_response }}"
-    output_parser: nemotron_content_safety_parse_response_safety
+    output_parser: nemotron_reasoning_parse_prompt_safety
     max_tokens: 100
     max_length: 128000
